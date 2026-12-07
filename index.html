@@ -45,6 +45,8 @@
   <script src="data/statf-08.js"></script>
   <script src="data/statf-09.js"></script>
   <script src="data/statf-10.js"></script>
+  <script src="data/statf-11.js"></script>
+  <script src="data/statf-12.js"></script>
   <script src="data/calc-01.js"></script>
   <script src="data/calc-02.js"></script>
   <script src="data/calc-03.js"></script>
@@ -70,6 +72,8 @@
   <script src="data/why-statf-08.js"></script>
   <script src="data/why-statf-09.js"></script>
   <script src="data/why-statf-10.js"></script>
+  <script src="data/why-statf-11.js"></script>
+  <script src="data/why-statf-12.js"></script>
   <script src="data/why-calc-01.js"></script>
   <script src="data/why-calc-02.js"></script>
   <script src="data/why-calc-03.js"></script>
@@ -87,9 +91,19 @@
   <script>
     // 설치형 앱: 인터넷 주소에서만 오프라인 저장을 켠다 (PC 서버 화면은 그대로)
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.search.includes('pwa=1'))) {
-      let reloaded = false, hadController = !!navigator.serviceWorker.controller;
-      navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } hadController = true; });
-      navigator.serviceWorker.register('sw.js').catch(() => {});
+      // 자동 업데이트: 앱을 다시 볼 때마다(최대 10분에 한 번) 새 버전을 확인하고,
+      // 새 버전이 들어오면 문제 푸는 중이 아닐 때 화면을 새로 고친다.
+      let reloaded = false, pending = false, hadController = !!navigator.serviceWorker.controller, lastCheck = 0;
+      const busy = () => /^#\/(lesson|practice|recall)\b/.test(location.hash);
+      const reloadNow = () => { if (!reloaded) { reloaded = true; location.reload(); } };
+      navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) { if (busy()) pending = true; else reloadNow(); } hadController = true; });
+      window.addEventListener('hashchange', () => { if (pending && !busy()) reloadNow(); });
+      navigator.serviceWorker.register('sw.js').then(reg => {
+        const check = () => { if (Date.now() - lastCheck > 600000) { lastCheck = Date.now(); reg.update().catch(() => {}); } };
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+        window.addEventListener('focus', check);
+        setInterval(() => { lastCheck = 0; check(); }, 1800000);
+      }).catch(() => {});
     }
   </script>
 </body>

@@ -5,7 +5,7 @@
   const COURSES = [
     { id: 'physics', name: '공학물리', sub: '정역학 · Statics' },
     { id: 'stat', name: '확률과통계', sub: '확률 · 통계 기초' },
-    { id: 'statf', name: '확통 기말', sub: '9~13주 · 가설검정과 비모수 검정' },
+    { id: 'statf', name: '확통 기말', sub: '9~15주 · 가설검정 · 비모수 검정 · 선형회귀' },
     { id: 'calc', name: '대학미적분학', sub: '벡터와 공간기하학 · 벡터함수' },
   ];
   const UNITS = (window.TUTOR_UNITS || []).slice().sort((a, b) =>
