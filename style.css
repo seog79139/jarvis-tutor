@@ -178,6 +178,8 @@ main { max-width: 880px; margin: 0 auto; padding: 26px 20px 90px; }
 .bar.physics > i { background: var(--physics); }
 .bar.stat > i { background: var(--stat); }
 .bar.calc > i { background: var(--calc); }
+.badge.ventf { background: color-mix(in srgb, #d97706 15%, transparent); color: #d97706; }
+.bar.ventf > i { background: #d97706; }
 .bar.good > i { background: var(--good); }
 
 /* ── 홈 ── */

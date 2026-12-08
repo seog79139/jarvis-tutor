@@ -7,6 +7,7 @@
     { id: 'stat', name: '확률과통계', sub: '확률 · 통계 기초' },
     { id: 'statf', name: '확통 기말', sub: '9~15주 · 가설검정 · 비모수 검정 · 선형회귀' },
     { id: 'calc', name: '대학미적분학', sub: '벡터와 공간기하학 · 벡터함수' },
+    { id: 'ventf', name: '벤처 기말', sub: '1~15주(8주 제외) · 객관식 30문항 30분 · 오픈북' },
   ];
   const UNITS = (window.TUTOR_UNITS || []).slice().sort((a, b) =>
     a.course === b.course ? a.no - b.no : (a.course < b.course ? -1 : 1));
@@ -28,7 +29,7 @@
   let S = blank();
   try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* 처음 실행 */ }
   S.settings = Object.assign({ exam: {} }, S.settings);
-  S.settings.exam.statf ||= '2026-12-09';
+  S.settings.exam.statf ||= '2026-12-09'; S.settings.exam.ventf ||= '2026-12-11';
   const store =() => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* 저장 불가 환경 */ } };
   // at = 마지막으로 고친 시각. 기기끼리 기록을 맞출 때 더 새것을 고르는 기준이다.
   const save = () => { S.at = Date.now(); store(); cloudPush(); };
@@ -60,7 +61,7 @@
     if (!d || !d.s || !(d.at > (S.at || 0))) return;
     try { S = Object.assign(blank(), JSON.parse(d.s)); } catch { return; }
     S.settings = Object.assign({ exam: {} }, S.settings);
-    S.settings.exam.statf ||= '2026-12-09';
+    S.settings.exam.statf ||= '2026-12-09'; S.settings.exam.ventf ||= '2026-12-11';
     sync.sent = S.at; store();
     // 수업·문제 풀이 중에는 화면을 갈아엎지 않는다
     if (!/^#\/(lesson|practice|recall)\b/.test(location.hash)) route(); else renderNav(decodeURIComponent(location.hash.slice(1) || '/'));
@@ -405,7 +406,7 @@
       const u = nextUnit(c.id); if (!u) continue;
       const us = S.units[u.id];
       todos.push({
-        ico: c.id === 'physics' ? '⚙️' : c.id === 'calc' ? '📐' : '🎲', title: `${c.name} ${u.no}. ${u.title}`,
+        ico: c.id === 'physics' ? '⚙️' : c.id === 'calc' ? '📐' : c.id === 'ventf' ? '🚀' : '🎲', title: `${c.name} ${u.no}. ${u.title}`,
         sub: `${us?.step ? `이어서 듣기 (${us.step}/${u.steps.length})` : '새 수업'} · 약 ${u.minutes || 20}분`, href: `#/lesson/${u.id}`, label: us?.step ? '이어하기' : '수업 시작',
       });
     }
@@ -806,12 +807,14 @@
       return { title: '오답 다시 풀기', ids: shuffle(ids).slice(0, 20), back: '#/notes' };
     }
     if (kind === 'exam') {
+      const spread = (us, n) => { const per = us.map(u => shuffle(u.bank.filter(q => q.kind === 'mcq').map(q => q.id))); const out = []; for (let i = 0; out.length < n && per.some(p => p.length); i = (i + 1) % per.length) { const p = per[i]; if (p.length) out.push(p.pop()); } return shuffle(out); };
       let us = unitsOf(arg).filter(isActive);
       if (!us.length) us = unitsOf(arg);
       const pool = us.flatMap(u => u.bank.filter(q => q.kind !== 'short').map(q => q.id));
-      const isFinal = arg === 'statf'; // 기말은 중간고사 형식에 맞춰 40문제 90분
-      const ids = shuffle(pool).slice(0, isFinal ? 40 : 15);
-      return { title: `${courseOf(arg)?.name} 모의시험`, ids, back: `#/course/${arg}`, exam: true, minutes: isFinal ? 90 : Math.max(10, ids.length * 2), course: arg, nUnits: us.length };
+      // 실제 시험 형식: 확통 기말 40문제 90분, 벤처 기말 객관식 30문제 30분
+      const FMT = { statf: [40, 90], ventf: [30, 30] }[arg];
+      const ids = arg === 'ventf' ? spread(us, 30) : shuffle(pool).slice(0, FMT ? FMT[0] : 15);
+      return { title: `${courseOf(arg)?.name} 모의시험`, ids, back: `#/course/${arg}`, exam: true, minutes: FMT ? FMT[1] : Math.max(10, ids.length * 2), course: arg, nUnits: us.length };
     }
     return null;
   }
@@ -937,7 +940,7 @@
     app.innerHTML = `
       <h1>설정</h1>
       <div class="card mt"><h3>시험 날짜</h3><p class="muted small">넣어 두면 홈과 과목 화면에 D-day와 하루 페이스가 표시됩니다.</p>
-        ${COURSES.map(c => `<div class="field"><label>${c.id === 'statf' ? '확률과통계 기말고사' : c.name + ' 중간고사'}</label><input type="date" data-exam="${c.id}" value="${esc(S.settings.exam[c.id] || '')}"></div>`).join('')}
+        ${COURSES.map(c => `<div class="field"><label>${c.id === 'statf' ? '확률과통계 기말고사' : c.id === 'ventf' ? '벤처창업및경영 기말고사' : c.name + ' 중간고사'}</label><input type="date" data-exam="${c.id}" value="${esc(S.settings.exam[c.id] || '')}"></div>`).join('')}
       </div>
       <div class="card"><h3>학습 기록</h3><p class="muted small">${CLOUD ? '기록은 계정에 저장되어 같은 계정으로 연 PC·휴대폰·패드에서 이어집니다.' : '기록은 이 브라우저에만 저장됩니다. 파일로 내보내 두면 다른 브라우저·PC로 옮길 수 있습니다.'}</p>
         ${CLOUD ? '<p class="small muted" id="syncNote"></p>' : ''}
@@ -981,7 +984,7 @@
       const ico = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
       const tabs = [
         ['#/', '홈', 'M4 11l8-7 8 7v9h-5v-6H9v6H4z'],
-        ['#/course/statf', '기말', 'M5 4h11l3 3v13H5zM8 10h8M8 14h8'],
+        ['#/course/' + (new Date() < new Date('2026-12-09T14:00') ? 'statf' : 'ventf'), '기말', 'M5 4h11l3 3v13H5zM8 10h8M8 14h8'],
         ['#/practice/due', '복습', 'M20 12a8 8 0 1 1-2.4-5.7M20 4v4h-4'],
         ['#/notes', '오답', 'M6 6l12 12M18 6L6 18'],
         ['#/settings', '설정', 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4'],
